@@ -1,0 +1,1187 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>你说我写</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light;
+            --ink: #15213a;
+            --muted: #77819a;
+        }
+
+        html {
+            min-width: 320px;
+            background: #f8faff;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100svh;
+            background:
+                radial-gradient(circle at 18% 15%, rgba(113, 215, 255, 0.25), transparent 28%),
+                radial-gradient(circle at 82% 75%, rgba(166, 128, 255, 0.2), transparent 30%),
+                linear-gradient(145deg, #ffffff 0%, #f5f8ff 48%, #fbf8ff 100%);
+            font-family: Inter, "SF Pro Display", "Segoe UI", sans-serif;
+            color: var(--ink);
+        }
+
+        .app {
+            width: min(760px, 100%);
+            height: 100svh;
+            min-height: 100svh;
+            max-height: 100svh;
+            margin: 0 auto;
+            padding: clamp(20px, 4vw, 40px);
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            gap: 18px;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .mode-switch {
+            display: flex;
+            padding: 3px;
+            border: 1px solid rgba(120, 137, 181, 0.16);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        .mode-switch button {
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .mode-switch button.active {
+            color: #fff;
+            background: linear-gradient(145deg, #7fdcff, #756dff 60%, #b776ff);
+            box-shadow: 0 6px 14px rgba(91, 124, 255, 0.22);
+        }
+
+        .mode-switch button:disabled {
+            opacity: 0.45;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .logo-mark {
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            color: white;
+            background: linear-gradient(145deg, #7fdcff, #756dff 60%, #b776ff);
+            box-shadow: 0 8px 24px rgba(91, 124, 255, 0.28);
+        }
+
+        .badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border: 1px solid rgba(120, 137, 181, 0.16);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.72);
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #b5bdce;
+        }
+
+        .app.live .dot {
+            background: #55d7b1;
+            box-shadow: 0 0 0 4px rgba(85, 215, 177, 0.14);
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            border: 1px solid rgba(120, 137, 181, 0.16);
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.78);
+            box-shadow: 0 16px 40px rgba(75, 91, 132, 0.08);
+            overflow: hidden;
+        }
+
+        .panel-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(120, 137, 181, 0.12);
+        }
+
+        .panel-title {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .hint {
+            color: #4e5870;
+            font-size: 12px;
+        }
+
+        .panel-top-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .usage-hint {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.01em;
+        }
+
+        .transcript {
+            flex: 1 1 auto;
+            min-height: 0;
+            height: auto;
+            margin: 0;
+            padding: 18px 18px 28px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            white-space: pre-wrap;
+            word-break: break-word;
+            text-align: justify;
+            text-justify: inter-ideograph;
+            font-size: 18px;
+            line-height: 1.7;
+        }
+
+        .placeholder {
+            color: #9aa3b8;
+        }
+
+        .interim {
+            color: #8b95ad;
+        }
+
+        .cues {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .cue {
+            display: grid;
+            grid-template-columns: 76px minmax(0, 1fr);
+            gap: 10px;
+            align-items: start;
+        }
+
+        .cue-time {
+            padding-top: 3px;
+            color: #7a6dff;
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+        }
+
+        .cue-text {
+            min-width: 0;
+        }
+
+        .file-chip {
+            max-width: min(46vw, 220px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #4e5870;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .toolbar {
+            display: flex;
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .actions-left {
+            display: flex;
+            gap: 8px;
+            flex: 0 0 auto;
+        }
+
+        button {
+            appearance: none;
+            border: 0;
+            border-radius: 999px;
+            padding: 11px 16px;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 40px;
+            flex: 0 0 auto;
+            margin-left: auto;
+            padding: 0 16px 0 14px;
+            color: white;
+            background: linear-gradient(145deg, #7fdcff, #756dff 60%, #b776ff);
+            box-shadow: 0 10px 24px rgba(91, 124, 255, 0.28);
+            line-height: 1;
+        }
+
+        .app.live .primary {
+            background: #ff6685;
+            box-shadow: 0 10px 24px rgba(255, 102, 133, 0.24);
+        }
+
+        .primary-icon,
+        .wave {
+            width: 16px;
+            height: 16px;
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .primary-icon svg {
+            display: block;
+            width: 16px;
+            height: 16px;
+        }
+
+        .primary-icon .primary-icon-mic {
+            /* 麦克风头在 viewBox 上半，整体下移后与中文视觉中线对齐 */
+            transform: translateY(2px);
+        }
+
+        .primary-icon .primary-icon-upload {
+            display: none;
+        }
+
+        .app.file-mode .primary-icon .primary-icon-mic {
+            display: none;
+        }
+
+        .app.file-mode .primary-icon .primary-icon-upload {
+            display: block;
+        }
+
+        #actionLabel {
+            display: block;
+            height: 16px;
+            line-height: 16px;
+            font-size: 13px;
+        }
+
+        .wave {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5px;
+        }
+
+        .app.live .wave {
+            display: flex;
+        }
+
+        .app.live .primary-icon {
+            display: none;
+        }
+
+        .wave i {
+            flex: 1;
+            height: 100%;
+            border-radius: 99px;
+            background: currentColor;
+            transform: scaleY(0.18);
+            transform-origin: center;
+            transition: transform 70ms linear;
+        }
+
+        .ghost {
+            color: #44506e;
+            background: rgba(255, 255, 255, 0.86);
+            border: 1px solid rgba(120, 137, 181, 0.18);
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            z-index: 20;
+            max-width: min(90vw, 360px);
+            padding: 11px 18px;
+            border: 1px solid rgba(117, 109, 238, 0.22);
+            border-radius: 999px;
+            background: #ffffff;
+            box-shadow: 0 14px 36px rgba(75, 91, 132, 0.22);
+            color: var(--ink);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            transform: translate(-50%, -8px);
+            transition:
+                opacity 0.22s ease,
+                transform 0.22s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="app" class="app">
+        <header class="header">
+            <div class="logo">
+                <span class="logo-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 1024 1024" fill="currentColor" aria-hidden="true">
+                        <path
+                            d="M642.402441 118.945445L216.863709 526.571426C169.915241 571.506842 33.027701 838.935689 33.027701 838.935689s-6.039156 24.327222 9.519348 38.145631c16.513851 14.671396 38.555065 6.550949 38.555065 6.550949s287.661726-139.173548 325.466161-175.374365l28.319207-27.125024L832.072888 300.597803l-189.704566-181.686477z m287.968802-48.790922l-47.426141-45.37897c-19.584608-18.833979-46.914349-26.749709-75.131197-24.361342-28.319207 2.388367-57.491402 15.14907-80.999756 37.633838l-28.319207 27.125023 189.704567 181.686478 28.319206-27.125024c46.982588-44.969536 53.158222-111.980285 13.852528-149.545884zM984.143617 1023.590566c-8.66636 0-17.400958-2.695443-24.668418-8.291045-1.091825-0.852988-117.268812-88.369573-259.649595-94.954642-93.6581-4.29906-173.497791 20.335238-258.080097 46.402556-53.704134 16.54797-109.250723 33.675972-167.936308 42.410571-138.525277 20.642313-240.54266-4.230821-244.841721-5.322646-20.778792-5.527363-33.095941-25.93084-27.636816-45.856643 5.390885-19.959923 26.510872-32.072355 47.460261-27.295621 0.921227 0.238837 91.44033 21.836497 212.905844 3.753147 52.54407-7.779252 102.768013-23.269517 155.926235-39.646889 87.516585-26.954426 178.069808-54.898318 285.92163-49.916867 168.686938 7.779252 299.842397 107.237671 305.301522 111.468492 16.991524 13.067779 19.721086 36.849088 6.073275 53.158222-7.472176 8.939316-18.765739 14.125484-30.775812 14.125484z" />
+                    </svg>
+                </span>
+                <span>你说我写</span>
+            </div>
+            <div class="header-right">
+                <div class="mode-switch" role="tablist" aria-label="转写模式">
+                    <button id="modeLive" type="button" class="active" data-mode="live">实时</button>
+                    <button id="modeFile" type="button" data-mode="file">上传</button>
+                </div>
+                <div class="badge"><span class="dot"></span><span id="badge">离线</span></div>
+            </div>
+        </header>
+        <section class="panel">
+            <div class="panel-top">
+                <div class="panel-title">转写结果</div>
+                <div id="fileChip" class="file-chip" hidden></div>
+                <div class="panel-top-right">
+                    <div id="usageHint" class="usage-hint" hidden></div>
+                    <div id="modelHint" class="hint">Gemini Transcribe Live 1</div>
+                </div>
+            </div>
+            <div id="transcript" class="transcript"><span class="placeholder">点击下方「开始转写」，对着麦克风说话。最终文字会出现在这里。</span>
+            </div>
+        </section>
+        <input id="audioFile" type="file" hidden />
+        <div class="toolbar">
+            <div class="actions">
+                <div class="actions-left">
+                    <button id="copyBtn" class="ghost" type="button">复制文字</button>
+                    <button id="clearBtn" class="ghost" type="button">清空</button>
+                </div>
+                <button id="actionBtn" class="primary" type="button">
+                    <span class="primary-icon" aria-hidden="true">
+                        <svg class="primary-icon-mic" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 3.2a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3z" stroke="currentColor"
+                                stroke-width="2" stroke-linejoin="round" />
+                            <path d="M7.2 11.2a4.8 4.8 0 0 0 9.6 0M12 16v3.2M9 19.2h6" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <svg class="primary-icon-upload" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 15V4m0 0L8 8m4-4 4 4" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                            <path d="M5 16.5v1.2A2.3 2.3 0 0 0 7.3 20h9.4A2.3 2.3 0 0 0 19 17.7v-1.2"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <span class="wave" id="wave"
+                        aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                    <span id="actionLabel">开始转写</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        "use strict";
+        const MODEL = "gemini-transcribe-live-1";
+        const FILE_MODEL = "gemini-transcribe-1";
+        // 实时转写仍走 Live Worker；文件转写走本服务。
+        // 本地 Live Server / 文件打开时回落到已部署的 transcribe 域名。
+        const LIVE_WS_URL = "wss://live.jasonbai.dpdns.org/live";
+        const TRANSCRIBE_ORIGIN =
+          location.protocol.startsWith("http") &&
+          location.hostname !== "localhost" &&
+          location.hostname !== "127.0.0.1"
+            ? location.origin
+            : "https://transcribe.jasonbai.dpdns.org";
+        const TRANSCRIBE_URL = TRANSCRIBE_ORIGIN + "/v1/transcribe";
+
+        const appEl = document.getElementById("app");
+        const badgeEl = document.getElementById("badge");
+        const transcriptEl = document.getElementById("transcript");
+        const actionBtn = document.getElementById("actionBtn");
+        const actionLabel = document.getElementById("actionLabel");
+        const waveBars = Array.from(document.querySelectorAll("#wave i"));
+        const copyBtn = document.getElementById("copyBtn");
+        const clearBtn = document.getElementById("clearBtn");
+        const toastEl = document.getElementById("toast");
+        const modeLiveBtn = document.getElementById("modeLive");
+        const modeFileBtn = document.getElementById("modeFile");
+        const modelHintEl = document.getElementById("modelHint");
+        const usageHintEl = document.getElementById("usageHint");
+        const fileChipEl = document.getElementById("fileChip");
+        const audioFileEl = document.getElementById("audioFile");
+        let toastTimer = null;
+        let mode = "live";
+        let selectedFile = null;
+        let fileBusy = false;
+        let fileCues = [];
+        let fileHasTimestamps = false;
+
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+        }
+        const waveLevels = waveBars.map(() => 0.18);
+
+        function setActionLabel(text) {
+            actionLabel.textContent = text;
+        }
+
+        function resetWave() {
+            for (let i = 0; i < waveBars.length; i++) {
+                waveLevels[i] = 0.18;
+                waveBars[i].style.transform = "scaleY(0.18)";
+            }
+        }
+
+        function updateWaveFromSamples(samples) {
+            const n = waveBars.length;
+            if (!n || !samples.length) return;
+            const chunk = Math.max(1, Math.floor(samples.length / n));
+            for (let i = 0; i < n; i++) {
+                let sum = 0;
+                const start = i * chunk;
+                const end = Math.min(samples.length, start + chunk);
+                for (let j = start; j < end; j++) {
+                    const v = samples[j];
+                    sum += v * v;
+                }
+                const rms = Math.sqrt(sum / (end - start));
+                const level = Math.min(1, 0.12 + rms * 5.2);
+                waveLevels[i] = waveLevels[i] * 0.45 + level * 0.55;
+                waveBars[i].style.transform = "scaleY(" + waveLevels[i] + ")";
+            }
+        }
+
+        let ws = null;
+        let connected = false;
+        let connecting = false;
+        let setupComplete = false;
+        let talking = false;
+        let manualClosing = false;
+        let finalText = "";
+        let interimText = "";
+        let lastFinalAt = 0;
+        const PARAGRAPH_GAP_MS = 6000;
+
+        let inputContext = null;
+        let mediaStream = null;
+        let sourceNode = null;
+        let processorNode = null;
+        let silentGain = null;
+
+        const LIVE_PLACEHOLDER = "点击下方「开始转写」，对着麦克风说话。最终文字会出现在这里。";
+        const FILE_PLACEHOLDER = "点击下方「选择音频」，上传一段录音生成文字。";
+
+        function placeholderText() {
+            return mode === "file" ? FILE_PLACEHOLDER : LIVE_PLACEHOLDER;
+        }
+
+        function formatOffset(seconds) {
+            const s = Math.max(0, Number(seconds) || 0);
+            const m = Math.floor(s / 60);
+            const rest = s - m * 60;
+            const mm = String(m).padStart(2, "0");
+            const ss = rest.toFixed(2).padStart(5, "0");
+            return mm + ":" + ss;
+        }
+
+        function parseClock(h, m, s) {
+            const hours = h == null || h === "" ? 0 : Number(h);
+            const mins = Number(m);
+            const secs = Number(s);
+            if (!Number.isFinite(mins) || !Number.isFinite(secs)) return null;
+            return hours * 3600 + mins * 60 + secs;
+        }
+
+        function parseTimedTranscript(raw) {
+            const text = String(raw || "").trim();
+            if (!text) return [];
+            let payload = text;
+            const fence = payload.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+            if (fence) payload = fence[1].trim();
+            if (payload.startsWith("{") || payload.startsWith("[")) {
+                try {
+                    const json = JSON.parse(payload);
+                    const list = Array.isArray(json) ? json : json.segments || json.cues || json.words || [];
+                    const cues = [];
+                    for (const item of list) {
+                        if (!item) continue;
+                        const t = item.text || item.word || item.content || "";
+                        if (!t) continue;
+                        const start =
+                            item.start != null
+                                ? Number(item.start)
+                                : parseOffsetString(item.start_offset || item.startOffset || item.time);
+                        cues.push({ start: Number.isFinite(start) ? start : 0, text: String(t).trim() });
+                    }
+                    if (cues.length >= 2) return { timed: true, cues };
+                    if (cues.length === 1 && Number(cues[0].start) > 0) return { timed: true, cues };
+                } catch (_) { }
+            }
+            const lines = payload.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+            const cues = [];
+            const re =
+                /^\[?\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?)\s*(?:[-–~至到]\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?))?\s*\]?[.\-–:]?\s*(.+)$/;
+            for (const line of lines) {
+                const m = line.match(re);
+                if (!m) continue;
+                const start = parseClock(m[1], m[2], m[3]);
+                const body = (m[7] || "").trim();
+                if (start == null || !body) continue;
+                cues.push({ start, text: body });
+            }
+            if (cues.length >= 2) return { timed: true, cues };
+            if (cues.length === 1 && Number(cues[0].start) > 0) return { timed: true, cues };
+            return { timed: false, cues: [{ start: 0, text: payload }] };
+        }
+
+        function parseOffsetString(value) {
+            if (value == null || value === "") return NaN;
+            if (typeof value === "number") return value;
+            const str = String(value).trim();
+            const sec = str.match(/^(\d+(?:\.\d+)?)s$/i);
+            if (sec) return Number(sec[1]);
+            const clock = str.match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?)$/);
+            if (clock) return parseClock(clock[1], clock[2], clock[3]);
+            const n = Number(str);
+            return Number.isFinite(n) ? n : NaN;
+        }
+
+        function renderCues(cues) {
+            transcriptEl.textContent = "";
+            if (!cues.length) {
+                transcriptEl.innerHTML = '<span class="placeholder">' + placeholderText() + "</span>";
+                return;
+            }
+            if (!fileHasTimestamps) {
+                transcriptEl.append(document.createTextNode(cues.map((c) => c.text).join("\n\n")));
+                transcriptEl.scrollTop = 0;
+                return;
+            }
+            const wrap = document.createElement("div");
+            wrap.className = "cues";
+            for (const cue of cues) {
+                const row = document.createElement("div");
+                row.className = "cue";
+                const time = document.createElement("span");
+                time.className = "cue-time";
+                time.textContent = formatOffset(cue.start);
+                const body = document.createElement("span");
+                body.className = "cue-text";
+                body.textContent = cue.text;
+                row.append(time, body);
+                wrap.append(row);
+            }
+            transcriptEl.append(wrap);
+            transcriptEl.scrollTop = 0;
+        }
+
+        function renderTranscript() {
+            if (mode === "file") {
+                renderCues(fileCues);
+                return;
+            }
+            const hasFinal = Boolean(finalText);
+            const hasInterim = Boolean(interimText);
+            if (!hasFinal && !hasInterim) {
+                transcriptEl.innerHTML = '<span class="placeholder">' + LIVE_PLACEHOLDER + "</span>";
+                return;
+            }
+            transcriptEl.textContent = "";
+            if (hasFinal) {
+                transcriptEl.append(document.createTextNode(finalText));
+            }
+            if (hasInterim) {
+                const span = document.createElement("span");
+                span.className = "interim";
+                span.textContent = (hasFinal && !/\s$/.test(finalText) ? " " : "") + interimText;
+                transcriptEl.append(span);
+            }
+            transcriptEl.scrollTop = transcriptEl.scrollHeight;
+        }
+
+        function copyableText() {
+            if (mode === "file") {
+                if (!fileHasTimestamps) {
+                    return fileCues.map((c) => c.text).join("\n").trim();
+                }
+                return fileCues.map((c) => "[" + formatOffset(c.start) + "] " + c.text).join("\n").trim();
+            }
+            return (finalText + (interimText ? (finalText && !/\s$/.test(finalText) ? " " : "") + interimText : "")).trim();
+        }
+
+        function setMode(next) {
+            if (mode === next) return;
+            if (connected || connecting || fileBusy) {
+                showToast(fileBusy ? "正在转写，请稍候" : "请先停止实时转写");
+                return;
+            }
+            mode = next;
+            modeLiveBtn.classList.toggle("active", mode === "live");
+            modeFileBtn.classList.toggle("active", mode === "file");
+            modelHintEl.textContent = mode === "file" ? "Gemini Transcribe 1" : "Gemini Transcribe Live 1";
+            appEl.classList.toggle("file-mode", mode === "file");
+            if (mode === "file") {
+                badgeEl.textContent = selectedFile ? "待转写" : "就绪";
+                setActionLabel(selectedFile ? "开始转写" : "选择音频");
+            } else {
+                badgeEl.textContent = "离线";
+                setActionLabel("开始转写");
+            }
+            updateFileChip();
+            if (mode !== "file") setUsage(null);
+            renderTranscript();
+        }
+
+        function setUsage(usage) {
+            if (!usage || mode !== "file") {
+                usageHintEl.hidden = true;
+                usageHintEl.textContent = "";
+                return;
+            }
+            const prompt = Number(usage.prompt_tokens) || 0;
+            const completion = Number(usage.completion_tokens) || 0;
+            const total = Number(usage.total_tokens) || prompt + completion;
+            usageHintEl.hidden = false;
+            usageHintEl.textContent = total + " tokens";
+        }
+
+        function updateFileChip() {
+            if (mode === "file" && selectedFile) {
+                fileChipEl.hidden = false;
+                fileChipEl.textContent = selectedFile.name;
+            } else {
+                fileChipEl.hidden = true;
+                fileChipEl.textContent = "";
+            }
+        }
+
+        function setFileBusy(busy) {
+            fileBusy = busy;
+            actionBtn.disabled = busy;
+            modeLiveBtn.disabled = busy;
+            modeFileBtn.disabled = busy;
+            copyBtn.disabled = busy;
+            clearBtn.disabled = busy;
+        }
+
+        function audioMimeOf(file) {
+            const type = (file.type || "").toLowerCase().trim();
+            if (type.startsWith("audio/") || type.startsWith("video/")) return type;
+            const ext = (file.name.split(".").pop() || "").toLowerCase();
+            const byExt = {
+                wav: "audio/wav",
+                mp3: "audio/mpeg",
+                mpeg: "audio/mpeg",
+                mpga: "audio/mpeg",
+                aac: "audio/aac",
+                m4a: "audio/mp4",
+                mp4: "audio/mp4",
+                ogg: "audio/ogg",
+                oga: "audio/ogg",
+                opus: "audio/opus",
+                flac: "audio/flac",
+                webm: "audio/webm",
+                aiff: "audio/aiff",
+                aif: "audio/aiff",
+                pcm: "audio/pcm",
+            };
+            return byExt[ext] || "application/octet-stream";
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const dataUrl = String(reader.result || "");
+                    const comma = dataUrl.indexOf(",");
+                    resolve(comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl);
+                };
+                reader.onerror = () => reject(reader.error || new Error("读取音频失败"));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function transcribeFile(file) {
+            setFileBusy(true);
+            badgeEl.textContent = "转写中";
+            setActionLabel("转写中…");
+            transcriptEl.innerHTML = '<span class="placeholder">正在上传并转写，请稍候…</span>';
+            try {
+                const mime = audioMimeOf(file);
+                const data = await fileToBase64(file);
+                const response = await fetch(TRANSCRIBE_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: FILE_MODEL,
+                        mimeType: mime,
+                        data,
+                    }),
+                });
+                const json = await response.json().catch(() => null);
+                if (!response.ok) {
+                    const msg =
+                        (json && (json.error?.message || json.error)) || "转写失败（HTTP " + response.status + "）";
+                    throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+                }
+                const cues = Array.isArray(json?.cues) ? json.cues.filter((c) => c && c.text) : [];
+                if (cues.length) {
+                    fileHasTimestamps = cues.length > 1 || Number(cues[0].start) > 0;
+                    fileCues = cues.map((c) => ({ start: Number(c.start) || 0, text: String(c.text).trim() }));
+                } else {
+                    const parsed = parseTimedTranscript(json?.text || "");
+                    fileHasTimestamps = parsed.timed;
+                    fileCues = parsed.cues;
+                }
+                if (!fileCues.length) throw new Error("模型没有返回可解析的转写结果");
+                setUsage(json.usage);
+                badgeEl.textContent = "完成";
+                renderTranscript();
+                showToast(fileHasTimestamps ? "转写完成" : "转写完成（接口未返回时间戳）");
+            } catch (error) {
+                console.error("[STT] File transcribe failed:", error);
+                badgeEl.textContent = "失败";
+                showToast(error.message || "转写失败");
+                if (!fileCues.length) {
+                    transcriptEl.innerHTML = '<span class="placeholder">' + FILE_PLACEHOLDER + "</span>";
+                }
+            } finally {
+                setFileBusy(false);
+                setActionLabel(selectedFile ? "开始转写" : "选择音频");
+            }
+        }
+
+        async function websocketDataToText(data) {
+            if (typeof data === "string") return data;
+            if (data instanceof Blob) return await data.text();
+            if (data instanceof ArrayBuffer) return new TextDecoder("utf-8").decode(data);
+            if (ArrayBuffer.isView(data)) return new TextDecoder("utf-8").decode(data.buffer);
+            return null;
+        }
+
+        function arrayBufferToBase64(buffer) {
+            const bytes = new Uint8Array(buffer);
+            let binary = "";
+            const chunkSize = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + chunkSize, bytes.length)));
+            }
+            return btoa(binary);
+        }
+
+        function floatTo16BitPCM(float32Array) {
+            const buffer = new ArrayBuffer(float32Array.length * 2);
+            const view = new DataView(buffer);
+            for (let i = 0; i < float32Array.length; i++) {
+                const sample = Math.max(-1, Math.min(1, float32Array[i]));
+                view.setInt16(i * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+            }
+            return buffer;
+        }
+
+        function downsampleTo16k(buffer, inputSampleRate) {
+            if (inputSampleRate === 16000) return buffer;
+            const ratio = inputSampleRate / 16000;
+            const newLength = Math.round(buffer.length / ratio);
+            const result = new Float32Array(newLength);
+            let offsetBuffer = 0;
+            for (let i = 0; i < newLength; i++) {
+                const nextOffsetBuffer = Math.round((i + 1) * ratio);
+                let accum = 0;
+                let count = 0;
+                for (let j = offsetBuffer; j < nextOffsetBuffer && j < buffer.length; j++) {
+                    accum += buffer[j];
+                    count++;
+                }
+                result[i] = count ? accum / count : 0;
+                offsetBuffer = nextOffsetBuffer;
+            }
+            return result;
+        }
+
+        function stopMicrophone(sendAudioStreamEnd) {
+            const wasTalking = talking;
+            talking = false;
+            if (sendAudioStreamEnd && wasTalking && ws && ws.readyState === WebSocket.OPEN) {
+                try {
+                    ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+                } catch (_) { }
+            }
+            if (processorNode) {
+                try {
+                    processorNode.disconnect();
+                } catch (_) { }
+                processorNode.onaudioprocess = null;
+                processorNode = null;
+            }
+            if (silentGain) {
+                try {
+                    silentGain.disconnect();
+                } catch (_) { }
+                silentGain = null;
+            }
+            if (sourceNode) {
+                try {
+                    sourceNode.disconnect();
+                } catch (_) { }
+                sourceNode = null;
+            }
+            if (mediaStream) {
+                mediaStream.getTracks().forEach((track) => {
+                    try {
+                        track.stop();
+                    } catch (_) { }
+                });
+                mediaStream = null;
+            }
+            if (inputContext) {
+                try {
+                    inputContext.close();
+                } catch (_) { }
+                inputContext = null;
+            }
+        }
+
+        async function startMicrophone() {
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            });
+            inputContext = new AudioContext();
+            await inputContext.resume();
+            sourceNode = inputContext.createMediaStreamSource(mediaStream);
+            processorNode = inputContext.createScriptProcessor(4096, 1, 1);
+            processorNode.onaudioprocess = (event) => {
+                if (!talking || !ws || ws.readyState !== WebSocket.OPEN) return;
+                const input = event.inputBuffer.getChannelData(0);
+                updateWaveFromSamples(input);
+                const downsampled = downsampleTo16k(input, inputContext.sampleRate);
+                const pcm16 = floatTo16BitPCM(downsampled);
+                try {
+                    ws.send(
+                        JSON.stringify({
+                            realtimeInput: {
+                                audio: {
+                                    data: arrayBufferToBase64(pcm16),
+                                    mimeType: "audio/pcm;rate=16000",
+                                },
+                            },
+                        }),
+                    );
+                } catch (error) {
+                    console.error("[STT] Audio send failed:", error);
+                }
+            };
+            sourceNode.connect(processorNode);
+            silentGain = inputContext.createGain();
+            silentGain.gain.value = 0;
+            processorNode.connect(silentGain);
+            silentGain.connect(inputContext.destination);
+            talking = true;
+        }
+
+        function resetSessionUi() {
+            connected = false;
+            connecting = false;
+            setupComplete = false;
+            talking = false;
+            appEl.classList.remove("live");
+            modeLiveBtn.disabled = false;
+            modeFileBtn.disabled = false;
+            badgeEl.textContent = mode === "file" ? (selectedFile ? "待转写" : "就绪") : "离线";
+            actionBtn.disabled = false;
+            setActionLabel(mode === "file" ? (selectedFile ? "开始转写" : "选择音频") : "开始转写");
+            resetWave();
+        }
+
+        async function handleMessage(event) {
+            const text = await websocketDataToText(event.data);
+            if (!text) return;
+            let message;
+            try {
+                message = JSON.parse(text);
+            } catch (error) {
+                console.error("[STT] Invalid JSON:", text, error);
+                return;
+            }
+            if (message.setupComplete) {
+                setupComplete = true;
+                appEl.classList.add("live");
+                badgeEl.textContent = "转写中";
+                actionBtn.disabled = false;
+                setActionLabel("停止转写");
+                try {
+                    await startMicrophone();
+                } catch (error) {
+                    console.error("[STT] Microphone error:", error);
+                    stopMicrophone(false);
+                    alert("无法访问麦克风，请检查浏览器权限");
+                }
+                return;
+            }
+            if (message.error) {
+                console.error("[STT] Gemini error:", message.error);
+                alert("转写服务返回错误，请查看控制台");
+                return;
+            }
+            const serverContent = message.serverContent;
+            if (!serverContent) return;
+            if (serverContent.interimInputTranscription && serverContent.interimInputTranscription.text != null) {
+                interimText = serverContent.interimInputTranscription.text;
+                renderTranscript();
+            }
+            if (serverContent.inputTranscription && serverContent.inputTranscription.text != null) {
+                const fragment = serverContent.inputTranscription.text;
+                if (fragment) {
+                    const now = Date.now();
+                    const gapBreak =
+                        Boolean(finalText) &&
+                        lastFinalAt > 0 &&
+                        now - lastFinalAt >= PARAGRAPH_GAP_MS &&
+                        !/\n$/.test(finalText);
+                    const needSpace = !gapBreak && Boolean(finalText) && !/\s$/.test(finalText) && !/^\s/.test(fragment);
+                    finalText += (gapBreak ? "\n" : needSpace ? " " : "") + fragment;
+                    lastFinalAt = now;
+                }
+                interimText = "";
+                renderTranscript();
+            }
+        }
+
+        function connect() {
+            if (connected || connecting) return;
+            connecting = true;
+            manualClosing = false;
+            actionBtn.disabled = true;
+            modeLiveBtn.disabled = true;
+            modeFileBtn.disabled = true;
+            setActionLabel("正在连接…");
+            badgeEl.textContent = "连接中";
+            try {
+                ws = new WebSocket(LIVE_WS_URL);
+            } catch (error) {
+                connecting = false;
+                resetSessionUi();
+                alert("WebSocket 创建失败");
+                return;
+            }
+            ws.onopen = () => {
+                connected = true;
+                connecting = false;
+                setupComplete = false;
+                const setupMessage = {
+                    setup: {
+                        model: "models/" + MODEL,
+                        generationConfig: {
+                            responseModalities: ["TEXT"],
+                        },
+                        inputAudioTranscription: {
+                            languageCodes: [],
+                        },
+                    },
+                };
+                try {
+                    ws.send(JSON.stringify(setupMessage));
+                } catch (error) {
+                    alert("发送 setup 失败");
+                }
+            };
+            ws.onmessage = handleMessage;
+            ws.onerror = () => {
+                alert("WebSocket 连接错误");
+            };
+            ws.onclose = () => {
+                stopMicrophone(false);
+                resetSessionUi();
+                if (!manualClosing) {
+                    alert("连接已中断，请重新开始");
+                }
+            };
+        }
+
+        function stopSession() {
+            manualClosing = true;
+            actionBtn.disabled = true;
+            stopMicrophone(true);
+            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+                ws.close(1000, "Transcription ended");
+            } else {
+                resetSessionUi();
+            }
+        }
+
+        actionBtn.addEventListener("click", () => {
+            if (mode === "file") {
+                if (fileBusy) return;
+                if (!selectedFile) {
+                    audioFileEl.click();
+                    return;
+                }
+                transcribeFile(selectedFile);
+                return;
+            }
+            if (connected || connecting) {
+                stopSession();
+                return;
+            }
+            connect();
+        });
+
+        modeLiveBtn.addEventListener("click", () => setMode("live"));
+        modeFileBtn.addEventListener("click", () => setMode("file"));
+
+        audioFileEl.addEventListener("change", () => {
+            const file = audioFileEl.files && audioFileEl.files[0];
+            audioFileEl.value = "";
+            if (!file) return;
+            selectedFile = file;
+            fileCues = [];
+            fileHasTimestamps = false;
+            setUsage(null);
+            updateFileChip();
+            badgeEl.textContent = "待转写";
+            setActionLabel("开始转写");
+            renderTranscript();
+            transcribeFile(file);
+        });
+
+        fileChipEl.addEventListener("click", () => {
+            if (mode !== "file" || fileBusy) return;
+            audioFileEl.click();
+        });
+
+        copyBtn.addEventListener("click", async () => {
+            const text = copyableText();
+            if (!text) {
+                showToast("还没有可复制的文字");
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast("已复制到剪贴板");
+            } catch (_) {
+                const range = document.createRange();
+                range.selectNodeContents(transcriptEl);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                const ok = document.execCommand("copy");
+                selection.removeAllRanges();
+                if (ok) {
+                    showToast("已复制到剪贴板");
+                } else {
+                    showToast("复制失败，请手动选择文字");
+                }
+            }
+        });
+
+        clearBtn.addEventListener("click", () => {
+            finalText = "";
+            interimText = "";
+            lastFinalAt = 0;
+            fileCues = [];
+            fileHasTimestamps = false;
+            setUsage(null);
+            if (mode === "file") {
+                selectedFile = null;
+                updateFileChip();
+                badgeEl.textContent = "就绪";
+                setActionLabel("选择音频");
+            }
+            renderTranscript();
+        });
+
+        window.addEventListener("beforeunload", () => {
+            manualClosing = true;
+            stopMicrophone(false);
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                try {
+                    ws.close(1000, "Page closed");
+                } catch (_) { }
+            }
+        });
+    </script>
+</body>
+
+</html>
