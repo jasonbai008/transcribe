@@ -23,21 +23,6 @@
 
 `wav` `mp3` `m4a` `mp4` `aac` `ogg` `opus` `flac` `webm` `aiff` `pcm`
 
-## 本地预览
-
-需要任意静态服务器，例如：
-
-```bash
-npx --yes serve .
-```
-
-在 `localhost` / `127.0.0.1` 或用 `file://` 打开时，文件转写会请求已部署的后端：
-
-- 实时：`wss://live.jasonbai.dpdns.org/live`
-- 文件：`https://transcribe.jasonbai.dpdns.org/v1/transcribe`
-
-若页面本身托管在该转写域名下，文件接口改为使用当前 `location.origin`。
-
 ## 接口与模型
 
 | 模式 | 模型 | 通道 |
@@ -46,7 +31,3 @@ npx --yes serve .
 | 上传 | `gemini-transcribe-1` | `POST /v1/transcribe`，JSON：`{ model, mimeType, data }`。优先用返回的 `cues[]`，否则解析 `text`（JSON 片段或 `[时:分:秒] 正文`） |
 
 麦克风侧：回声消除、噪声抑制、自动增益；`ScriptProcessor` 采集后下采样为 16-bit PCM。
-
-## 浏览器
-
-需要麦克风权限、WebSocket、Web Audio。实时转写依赖 `getUserMedia` 与 `AudioContext`。HTTPS 或 localhost 下体验最完整。

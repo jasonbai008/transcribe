@@ -462,16 +462,8 @@
         "use strict";
         const MODEL = "gemini-transcribe-live-1";
         const FILE_MODEL = "gemini-transcribe-1";
-        // 实时转写仍走 Live Worker；文件转写走本服务。
-        // 本地 Live Server / 文件打开时回落到已部署的 transcribe 域名。
         const LIVE_WS_URL = "wss://live.jasonbai.dpdns.org/live";
-        const TRANSCRIBE_ORIGIN =
-          location.protocol.startsWith("http") &&
-          location.hostname !== "localhost" &&
-          location.hostname !== "127.0.0.1"
-            ? location.origin
-            : "https://transcribe.jasonbai.dpdns.org";
-        const TRANSCRIBE_URL = TRANSCRIBE_ORIGIN + "/v1/transcribe";
+        const TRANSCRIBE_URL = "https://transcribe.jasonbai.dpdns.org/v1/transcribe";
 
         const appEl = document.getElementById("app");
         const badgeEl = document.getElementById("badge");
