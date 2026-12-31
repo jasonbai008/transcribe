@@ -153,11 +153,15 @@
         }
 
         .panel-title {
+            flex: 0 0 auto;
+            white-space: nowrap;
             font-size: 13px;
             font-weight: 700;
         }
 
         .hint {
+            flex: 0 0 auto;
+            white-space: nowrap;
             color: #4e5870;
             font-size: 12px;
         }
@@ -172,6 +176,8 @@
         }
 
         .usage-hint {
+            flex: 0 0 auto;
+            white-space: nowrap;
             color: var(--muted);
             font-size: 12px;
             font-weight: 600;
@@ -230,7 +236,9 @@
         }
 
         .file-chip {
-            max-width: min(46vw, 220px);
+            min-width: 0;
+            flex: 1 1 auto;
+            max-width: min(42vw, 220px);
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -255,7 +263,16 @@
         .actions-left {
             display: flex;
             gap: 8px;
+            flex: 1 1 auto;
+            min-width: 0;
+            flex-wrap: nowrap;
+        }
+
+        .actions-left .ghost {
             flex: 0 0 auto;
+            white-space: nowrap;
+            padding: 0 16px;
+            height: 40px;
         }
 
         button {
@@ -360,9 +377,52 @@
         }
 
         .ghost {
-            color: #44506e;
-            background: rgba(255, 255, 255, 0.86);
-            border: 1px solid rgba(120, 137, 181, 0.18);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1.5px solid var(--tool-line, #5b8cff);
+            color: var(--tool-ink, #3d5fd9);
+            background: var(--tool-fill, rgba(91, 140, 255, 0.1));
+            box-shadow: 0 8px 18px var(--tool-glow, rgba(91, 124, 255, 0.12));
+            transition:
+                transform 0.16s ease,
+                box-shadow 0.16s ease,
+                background 0.16s ease,
+                color 0.16s ease;
+        }
+
+        .ghost:hover {
+            transform: translateY(-1px);
+            background: var(--tool-fill-hover, rgba(91, 140, 255, 0.18));
+            box-shadow: 0 12px 24px var(--tool-glow, rgba(91, 124, 255, 0.22));
+        }
+
+        .ghost:active {
+            transform: translateY(0);
+        }
+
+        #copyBtn {
+            --tool-line: #4ea8ff;
+            --tool-ink: #2176e0;
+            --tool-fill: rgba(78, 168, 255, 0.12);
+            --tool-fill-hover: rgba(78, 168, 255, 0.2);
+            --tool-glow: rgba(78, 168, 255, 0.22);
+        }
+
+        #downloadBtn {
+            --tool-line: #7b6dff;
+            --tool-ink: #5a46e8;
+            --tool-fill: rgba(123, 109, 255, 0.12);
+            --tool-fill-hover: rgba(123, 109, 255, 0.2);
+            --tool-glow: rgba(117, 109, 255, 0.24);
+        }
+
+        #clearBtn {
+            --tool-line: #ff6b88;
+            --tool-ink: #e03d5f;
+            --tool-fill: rgba(255, 107, 136, 0.12);
+            --tool-fill-hover: rgba(255, 107, 136, 0.2);
+            --tool-glow: rgba(255, 102, 133, 0.22);
         }
 
         .toast {
@@ -433,7 +493,8 @@
         <div class="toolbar">
             <div class="actions">
                 <div class="actions-left">
-                    <button id="copyBtn" class="ghost" type="button">复制文字</button>
+                    <button id="copyBtn" class="ghost" type="button">仅复制内容</button>
+                    <button id="downloadBtn" class="ghost" type="button">导出</button>
                     <button id="clearBtn" class="ghost" type="button">清空</button>
                 </div>
                 <button id="actionBtn" class="primary" type="button">
@@ -472,6 +533,7 @@
         const actionLabel = document.getElementById("actionLabel");
         const waveBars = Array.from(document.querySelectorAll("#wave i"));
         const copyBtn = document.getElementById("copyBtn");
+        const downloadBtn = document.getElementById("downloadBtn");
         const clearBtn = document.getElementById("clearBtn");
         const toastEl = document.getElementById("toast");
         const modeLiveBtn = document.getElementById("modeLive");
@@ -543,7 +605,7 @@
         let silentGain = null;
 
         const LIVE_PLACEHOLDER = "点击下方「开始转写」，对着麦克风说话。最终文字会出现在这里。";
-        const FILE_PLACEHOLDER = "点击下方「选择音频」，上传一段录音生成文字。";
+        const FILE_PLACEHOLDER = "点击下方「选择音频」，上传一段录音生成文字，非标准AAC有可能转写失败。";
 
         function placeholderText() {
             return mode === "file" ? FILE_PLACEHOLDER : LIVE_PLACEHOLDER;
@@ -673,14 +735,51 @@
             transcriptEl.scrollTop = transcriptEl.scrollHeight;
         }
 
+        function liveTranscriptText() {
+            return (finalText + (interimText ? (finalText && !/\s$/.test(finalText) ? " " : "") + interimText : "")).trim();
+        }
+
+        function fileBodyText() {
+            return fileCues.map((c) => c.text).join("\n").trim();
+        }
+
         function copyableText() {
+            if (mode === "file") return fileBodyText();
+            return liveTranscriptText();
+        }
+
+        function downloadableText() {
             if (mode === "file") {
-                if (!fileHasTimestamps) {
-                    return fileCues.map((c) => c.text).join("\n").trim();
-                }
+                if (!fileHasTimestamps) return fileBodyText();
                 return fileCues.map((c) => "[" + formatOffset(c.start) + "] " + c.text).join("\n").trim();
             }
-            return (finalText + (interimText ? (finalText && !/\s$/.test(finalText) ? " " : "") + interimText : "")).trim();
+            return liveTranscriptText();
+        }
+
+        function downloadFilename() {
+            if (mode === "file" && selectedFile && selectedFile.name) {
+                const name = selectedFile.name.replace(/\.[^.]+$/, "");
+                return (name || "转写结果") + ".txt";
+            }
+            return "转写结果.txt";
+        }
+
+        async function writeClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (_) {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.setAttribute("readonly", "");
+                ta.style.position = "fixed";
+                ta.style.left = "-9999px";
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand("copy");
+                document.body.removeChild(ta);
+                return ok;
+            }
         }
 
         function setMode(next) {
@@ -735,6 +834,7 @@
             modeLiveBtn.disabled = busy;
             modeFileBtn.disabled = busy;
             copyBtn.disabled = busy;
+            downloadBtn.disabled = busy;
             clearBtn.disabled = busy;
         }
 
@@ -1256,23 +1356,26 @@
                 showToast("还没有可复制的文字");
                 return;
             }
-            try {
-                await navigator.clipboard.writeText(text);
-                showToast("已复制到剪贴板");
-            } catch (_) {
-                const range = document.createRange();
-                range.selectNodeContents(transcriptEl);
-                const selection = window.getSelection();
-                selection.removeAllRanges();
-                selection.addRange(range);
-                const ok = document.execCommand("copy");
-                selection.removeAllRanges();
-                if (ok) {
-                    showToast("已复制到剪贴板");
-                } else {
-                    showToast("复制失败，请手动选择文字");
-                }
+            const ok = await writeClipboard(text);
+            showToast(ok ? "已复制到剪贴板" : "复制失败，请手动选择文字");
+        });
+
+        downloadBtn.addEventListener("click", () => {
+            const text = downloadableText();
+            if (!text) {
+                showToast("还没有可下载的文字");
+                return;
             }
+            const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = downloadFilename();
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast("已开始下载");
         });
 
         clearBtn.addEventListener("click", () => {
