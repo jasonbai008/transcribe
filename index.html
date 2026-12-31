@@ -740,7 +740,6 @@
 
         function audioMimeOf(file) {
             const type = (file.type || "").toLowerCase().trim();
-            if (type.startsWith("audio/") || type.startsWith("video/")) return type;
             const ext = (file.name.split(".").pop() || "").toLowerCase();
             const byExt = {
                 wav: "audio/wav",
@@ -759,7 +758,27 @@
                 aif: "audio/aiff",
                 pcm: "audio/pcm",
             };
-            return byExt[ext] || "application/octet-stream";
+            const aliases = {
+                "audio/vnd.dlna.adts": "audio/aac",
+                "audio/adts": "audio/aac",
+                "audio/x-aac": "audio/aac",
+                "audio/x-m4a": "audio/mp4",
+                "audio/m4a": "audio/mp4",
+                "audio/mp3": "audio/mpeg",
+                "audio/x-mp3": "audio/mpeg",
+                "audio/x-mpeg": "audio/mpeg",
+                "audio/x-wav": "audio/wav",
+                "audio/wave": "audio/wav",
+                "audio/vnd.wave": "audio/wav",
+                "audio/x-flac": "audio/flac",
+                "audio/x-ogg": "audio/ogg",
+                "application/ogg": "audio/ogg",
+                "audio/x-aiff": "audio/aiff",
+            };
+            if (aliases[type]) return aliases[type];
+            if (byExt[ext]) return byExt[ext];
+            if (type.startsWith("audio/") || type.startsWith("video/")) return type;
+            return "application/octet-stream";
         }
 
         function fileToBase64(file) {
