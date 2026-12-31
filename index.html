@@ -605,7 +605,7 @@
         let silentGain = null;
 
         const LIVE_PLACEHOLDER = "点击下方「开始转写」，对着麦克风说话。最终文字会出现在这里。";
-        const FILE_PLACEHOLDER = "点击下方「选择音频」，上传一段录音生成文字，非标准AAC有可能转写失败。";
+        const FILE_PLACEHOLDER = "点击下方「选择音频」，上传一段录音生成文字，不支持非标准AAC格式。";
 
         function placeholderText() {
             return mode === "file" ? FILE_PLACEHOLDER : LIVE_PLACEHOLDER;
