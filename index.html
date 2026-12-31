@@ -747,7 +747,7 @@
                 mpeg: "audio/mpeg",
                 mpga: "audio/mpeg",
                 aac: "audio/aac",
-                m4a: "audio/mp4",
+                m4a: "audio/m4a",
                 mp4: "audio/mp4",
                 ogg: "audio/ogg",
                 oga: "audio/ogg",
@@ -762,8 +762,8 @@
                 "audio/vnd.dlna.adts": "audio/aac",
                 "audio/adts": "audio/aac",
                 "audio/x-aac": "audio/aac",
-                "audio/x-m4a": "audio/mp4",
-                "audio/m4a": "audio/mp4",
+                "audio/x-m4a": "audio/m4a",
+                "audio/m4a": "audio/m4a",
                 "audio/mp3": "audio/mpeg",
                 "audio/x-mp3": "audio/mpeg",
                 "audio/x-mpeg": "audio/mpeg",
@@ -794,6 +794,106 @@
             });
         }
 
+        function encodeWav16k(samples, sampleRate = 16000) {
+            const pcmByteLength = samples.length * 2;
+            const buffer = new ArrayBuffer(44 + pcmByteLength);
+            const view = new DataView(buffer);
+
+            function writeAscii(offset, str) {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            }
+
+            writeAscii(0, "RIFF");
+            view.setUint32(4, 36 + pcmByteLength, true);
+            writeAscii(8, "WAVE");
+            writeAscii(12, "fmt ");
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeAscii(36, "data");
+            view.setUint32(40, pcmByteLength, true);
+
+            let offset = 44;
+            for (let i = 0; i < samples.length; i++) {
+                const s = Math.max(-1, Math.min(1, samples[i]));
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+                offset += 2;
+            }
+            return buffer;
+        }
+
+        async function transcodeToWav16k(file) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            if (!AudioCtx || !OfflineCtx) {
+                throw new Error("当前浏览器不支持音频转码，请转换为 MP3、WAV 或 M4A 后再试");
+            }
+            const rawBuffer = await file.arrayBuffer();
+            const ctx = new AudioCtx();
+            let decoded;
+            try {
+                decoded = await ctx.decodeAudioData(rawBuffer.slice(0));
+            } catch (_) {
+                throw new Error("原音频无法解码（文件可能已损坏或格式不受支持），请转为 MP3、WAV 或 M4A 后再试");
+            } finally {
+                try {
+                    await ctx.close();
+                } catch (_) { }
+            }
+            const targetRate = 16000;
+            const frameCount = Math.max(1, Math.ceil(decoded.duration * targetRate));
+            const offline = new OfflineCtx(1, frameCount, targetRate);
+            const source = offline.createBufferSource();
+            source.buffer = decoded;
+            source.connect(offline.destination);
+            source.start(0);
+            const rendered = await offline.startRendering();
+            const wavBuffer = encodeWav16k(rendered.getChannelData(0), targetRate);
+            return {
+                mimeType: "audio/wav",
+                data: arrayBufferToBase64(wavBuffer),
+            };
+        }
+
+        async function requestTranscribe(mime, data) {
+            const response = await fetch(TRANSCRIBE_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    model: FILE_MODEL,
+                    mimeType: mime,
+                    data,
+                }),
+            });
+            const json = await response.json().catch(() => null);
+            if (!response.ok) {
+                const msg =
+                    (json && (json.error?.message || json.error)) || "转写失败（HTTP " + response.status + "）";
+                const err = new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+                err.status = response.status;
+                throw err;
+            }
+            return json;
+        }
+
+        function isMediaDecodeError(error) {
+            if (!error) return false;
+            if (error.status === 400) return true;
+            const msg = String(error.message || "").toLowerCase();
+            return (
+                msg.includes("unable to process input") ||
+                msg.includes("corrupted") ||
+                msg.includes("malformed") ||
+                msg.includes("unsupported")
+            );
+        }
+
         async function transcribeFile(file) {
             setFileBusy(true);
             badgeEl.textContent = "转写中";
@@ -802,20 +902,24 @@
             try {
                 const mime = audioMimeOf(file);
                 const data = await fileToBase64(file);
-                const response = await fetch(TRANSCRIBE_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        model: FILE_MODEL,
-                        mimeType: mime,
-                        data,
-                    }),
-                });
-                const json = await response.json().catch(() => null);
-                if (!response.ok) {
-                    const msg =
-                        (json && (json.error?.message || json.error)) || "转写失败（HTTP " + response.status + "）";
-                    throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+                let json;
+                let usedFallback = false;
+                try {
+                    json = await requestTranscribe(mime, data);
+                } catch (firstError) {
+                    if (mime === "audio/wav" || !isMediaDecodeError(firstError)) {
+                        throw firstError;
+                    }
+                    console.warn("[STT] Direct upload rejected, retrying as 16kHz WAV:", firstError);
+                    usedFallback = true;
+                    badgeEl.textContent = "转码中";
+                    setActionLabel("转码重试…");
+                    transcriptEl.innerHTML = '<span class="placeholder">原格式服务端解码失败，正在自动转为 WAV 重试…</span>';
+                    const wav = await transcodeToWav16k(file);
+                    badgeEl.textContent = "转写中";
+                    setActionLabel("转写中…");
+                    transcriptEl.innerHTML = '<span class="placeholder">已转为 WAV，正在重新上传并转写…</span>';
+                    json = await requestTranscribe(wav.mimeType, wav.data);
                 }
                 const cues = Array.isArray(json?.cues) ? json.cues.filter((c) => c && c.text) : [];
                 if (cues.length) {
@@ -830,7 +934,11 @@
                 setUsage(json.usage);
                 badgeEl.textContent = "完成";
                 renderTranscript();
-                showToast(fileHasTimestamps ? "转写完成" : "转写完成（接口未返回时间戳）");
+                if (usedFallback) {
+                    showToast("已自动转码为 WAV 并完成转写");
+                } else {
+                    showToast(fileHasTimestamps ? "转写完成" : "转写完成（接口未返回时间戳）");
+                }
             } catch (error) {
                 console.error("[STT] File transcribe failed:", error);
                 badgeEl.textContent = "失败";
